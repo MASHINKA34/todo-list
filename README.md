@@ -5,8 +5,8 @@
 
 **Демо:**
 
-- Vercel: _ссылка появится после деплоя_
-- GitHub Pages (зеркало): https://mashinka34.github.io/todo-list/
+- Vercel: https://todo-list-gray-six-12.vercel.app/
+- GitHub Pages (зеркало на случай, если *.vercel.app не открывается): https://mashinka34.github.io/todo-list/
 
 | Светлая тема | Тёмная тема |
 | --- | --- |
