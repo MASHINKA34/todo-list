@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Список задач</title>
+    <meta name="description" content="Простой список задач: добавить, отметить, отредактировать, перетащить, удалить. Задачи сохраняются в браузере." />
+    <meta property="og:title" content="Список задач" />
+    <meta property="og:description" content="To-Do List на React и TypeScript: задачи сохраняются в браузере." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#f3f4f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Тема ставится до загрузки React, чтобы страница не мигала светлым фоном.
+      // Если localStorage закрыт, остаётся системная тема; React-часть залогирует недоступность хранилища.
+      ;(function () {
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        var theme = dark ? 'dark' : 'light'
+        try {
+          var saved = window.localStorage.getItem('todo-list/theme')
+          if (saved === 'light' || saved === 'dark') theme = saved
+        } catch (error) {
+          theme = dark ? 'dark' : 'light'
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script>
+  </head>
+  <body>
+    <noscript>Для работы списка задач включите JavaScript.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
