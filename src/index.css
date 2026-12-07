@@ -1,63 +1,70 @@
 :root {
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
 
-  --bg: #f3f4f8;
-  --bg-accent: radial-gradient(1200px 500px at 50% -200px, #e3e4ff 0%, transparent 70%);
-  --surface: #ffffff;
-  --surface-hover: #f6f7fb;
-  --text: #1b1d24;
-  --text-muted: #6a6f7d;
-  --border: #e3e5ec;
-  --border-strong: #cfd3de;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef0ff;
-  --accent-text: #ffffff;
-  --danger: #dc2626;
-  --danger-soft: #fdecec;
-  --success: #16a34a;
-  --warning-bg: #fff7e6;
-  --warning-text: #8a5300;
-  --warning-border: #f5d9a6;
-  --focus: 0 0 0 3px rgb(79 70 229 / 35%);
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 8%);
-  --shadow-drag: 0 12px 32px rgb(16 24 40 / 18%);
+  /* Тёмная тема - основная: почти чёрный фон и кислотно-салатовый акцент. */
+  --bg: #0a0b09;
+  --surface: #10120f;
+  --surface-hover: #161913;
+  --surface-raised: #1b1e18;
+  --text: #e4e7dc;
+  --text-muted: #868c7f;
+  --border: #252a20;
+  --border-strong: #3a4033;
+  --accent: #c6ff3d;
+  --accent-text: #c6ff3d;
+  --accent-ink: #0a0b09;
+  --accent-soft: rgb(198 255 61 / 10%);
+  --accent-glow: 0 0 0 1px rgb(198 255 61 / 35%), 0 0 18px rgb(198 255 61 / 22%);
+  --danger: #ff6464;
+  --danger-soft: rgb(255 100 100 / 12%);
+  --warning-bg: #1f1a0c;
+  --warning-text: #ffd166;
+  --warning-border: #4a3d14;
+  --grid-dot: rgb(228 231 220 / 9%);
+  --grid-lit: rgb(198 255 61 / 85%);
+  --spot: rgb(198 255 61 / 7%);
+  --shadow: 0 24px 60px rgb(0 0 0 / 45%);
+  --selection: rgb(198 255 61 / 28%);
 
-  --radius: 16px;
-  --radius-sm: 10px;
-
-  color-scheme: light;
-  font-family: var(--font);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
-
-:root[data-theme='dark'] {
-  --bg: #0e1015;
-  --bg-accent: radial-gradient(1200px 500px at 50% -200px, #23244a 0%, transparent 70%);
-  --surface: #171a21;
-  --surface-hover: #1e222b;
-  --text: #e7e9ef;
-  --text-muted: #969cab;
-  --border: #272b35;
-  --border-strong: #363b47;
-  --accent: #8b8ff8;
-  --accent-hover: #a3a6fa;
-  --accent-soft: #23254a;
-  --accent-text: #11131a;
-  --danger: #f87171;
-  --danger-soft: #3a1d20;
-  --success: #4ade80;
-  --warning-bg: #2d2412;
-  --warning-text: #f3c678;
-  --warning-border: #4d3d1c;
-  --focus: 0 0 0 3px rgb(139 143 248 / 45%);
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
-  --shadow-drag: 0 12px 32px rgb(0 0 0 / 55%);
+  --radius: 6px;
+  --radius-sm: 4px;
 
   color-scheme: dark;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: 'calt' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Светлая тема - «бумажный терминал»: тёплый светлый фон, акцент темнее для контраста. */
+:root[data-theme='light'] {
+  --bg: #eceee5;
+  --surface: #f8f9f3;
+  --surface-hover: #eef0e6;
+  --surface-raised: #ffffff;
+  --text: #151712;
+  --text-muted: #5c6155;
+  --border: #d3d7c8;
+  --border-strong: #b3b8a7;
+  --accent: #b8f03c;
+  --accent-text: #3a7300;
+  --accent-ink: #151712;
+  --accent-soft: rgb(120 190 20 / 14%);
+  --accent-glow: 0 0 0 1px rgb(58 115 0 / 45%), 0 0 16px rgb(120 190 20 / 25%);
+  --danger: #c62828;
+  --danger-soft: rgb(198 40 40 / 10%);
+  --warning-bg: #fff6dc;
+  --warning-text: #7a5300;
+  --warning-border: #ecd28c;
+  --grid-dot: rgb(21 23 18 / 12%);
+  --grid-lit: rgb(58 115 0 / 80%);
+  --spot: rgb(150 220 30 / 16%);
+  --shadow: 0 18px 50px rgb(40 50 20 / 14%);
+  --selection: rgb(150 220 30 / 35%);
+
+  color-scheme: light;
 }
 
 *,
@@ -75,12 +82,15 @@ body {
 body {
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg-accent), var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+::selection {
+  background: var(--selection);
 }
 
 h1,
@@ -92,6 +102,7 @@ button,
 input {
   font: inherit;
   color: inherit;
+  letter-spacing: inherit;
 }
 
 button {
@@ -103,8 +114,8 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -125,5 +136,6 @@ button:disabled {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

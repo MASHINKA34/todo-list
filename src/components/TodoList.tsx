@@ -7,13 +7,13 @@ import {
   useSensors,
   type Announcements,
   type DragEndEvent,
-  type Modifier,
   type ScreenReaderInstructions,
   type UniqueIdentifier,
 } from '@dnd-kit/core'
+import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { TerminalWindow } from '@phosphor-icons/react'
 import type { Filter, Todo } from '../features/todos/types'
-import { ClipboardIcon } from './Icons'
 import { TodoItem } from './TodoItem'
 
 interface TodoListProps {
@@ -26,7 +26,8 @@ interface TodoListProps {
   onReorder: (activeId: string, overId: string) => void
 }
 
-const restrictToVerticalAxis: Modifier = ({ transform }) => ({ ...transform, x: 0 })
+// Задачу можно двигать только по вертикали и только в пределах списка: за край её не утащить.
+const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement]
 
 const screenReaderInstructions: ScreenReaderInstructions = {
   draggable:
@@ -50,8 +51,11 @@ export function TodoList({ todos, filter, totalCount, onToggle, onEdit, onRemove
     const text = EMPTY_TEXT[totalCount === 0 ? 'all' : filter]
     return (
       <div className="empty-state">
-        <ClipboardIcon width={40} height={40} strokeWidth={1.5} />
-        <p className="empty-state__title">{text.title}</p>
+        <TerminalWindow size={40} weight="duotone" aria-hidden="true" />
+        <p className="empty-state__title">
+          {text.title}
+          <span className="caret" aria-hidden="true" />
+        </p>
         <p className="empty-state__hint">{text.hint}</p>
       </div>
     )
@@ -82,14 +86,21 @@ export function TodoList({ todos, filter, totalCount, onToggle, onEdit, onRemove
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      modifiers={[restrictToVerticalAxis]}
+      modifiers={DRAG_MODIFIERS}
       onDragEnd={handleDragEnd}
       accessibility={{ announcements, screenReaderInstructions }}
     >
       <SortableContext items={todos.map((todo) => todo.id)} strategy={verticalListSortingStrategy}>
         <ul className="todo-list" aria-label="Задачи">
-          {todos.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} onToggle={onToggle} onEdit={onEdit} onRemove={onRemove} />
+          {todos.map((todo, index) => (
+            <TodoItem
+              key={todo.id}
+              todo={todo}
+              position={index + 1}
+              onToggle={onToggle}
+              onEdit={onEdit}
+              onRemove={onRemove}
+            />
           ))}
         </ul>
       </SortableContext>

@@ -4,6 +4,7 @@ import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { getLocalStorage } from './lib/browserStorage.ts'
 import { createLogger, resolveLogLevel, serializeError, setLogLevel } from './lib/logger.ts'
+import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 
 const log = createLogger('app')

@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { Check, DotsSixVertical, PencilSimple, Trash } from '@phosphor-icons/react'
+import { prefersReducedMotion } from '../lib/motion'
 import { MAX_TITLE_LENGTH, type Todo } from '../features/todos/types'
-import { CheckIcon, GripIcon, PencilIcon, TrashIcon } from './Icons'
 
 interface TodoItemProps {
   todo: Todo
+  /** Номер строки в видимом списке, с 1. */
+  position: number
   onToggle: (id: string) => void
   onEdit: (id: string, title: string) => boolean
   onRemove: (id: string) => void
 }
 
-export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
+/** Длительность анимации исчезновения, мс. Совпадает с item-out в App.css. */
+export const LEAVE_ANIMATION_MS = 180
+
+export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(todo.title)
+  const [isLeaving, setIsLeaving] = useState(false)
+  const [justToggled, setJustToggled] = useState(false)
   // Enter и Escape закрывают редактор сами; blur после этого не должен сохранять второй раз.
   const finishedRef = useRef(false)
   const restoreFocusRef = useRef(false)
@@ -21,7 +29,7 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
 
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: todo.id,
-    disabled: isEditing,
+    disabled: isEditing || isLeaving,
   })
 
   useEffect(() => {
@@ -32,6 +40,7 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
   }, [isEditing])
 
   const startEditing = () => {
+    if (isLeaving) return
     finishedRef.current = false
     setDraft(todo.title)
     setIsEditing(true)
@@ -55,6 +64,22 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
     }
   }
 
+  const handleToggle = () => {
+    setJustToggled(true)
+    onToggle(todo.id)
+  }
+
+  // Сначала проигрываем анимацию исчезновения, потом удаляем. Повторный клик во время анимации игнорируется.
+  const handleRemove = () => {
+    if (isLeaving) return
+    if (prefersReducedMotion()) {
+      onRemove(todo.id)
+      return
+    }
+    setIsLeaving(true)
+    window.setTimeout(() => onRemove(todo.id), LEAVE_ANIMATION_MS)
+  }
+
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -65,35 +90,42 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
     todo.completed ? 'todo-item--completed' : '',
     isEditing ? 'todo-item--editing' : '',
     isDragging ? 'todo-item--dragging' : '',
+    isLeaving ? 'todo-item--leaving' : '',
+    justToggled ? 'todo-item--pop' : '',
   ]
     .filter(Boolean)
     .join(' ')
 
   return (
-    <li ref={setNodeRef} style={style} className={className}>
+    <li ref={setNodeRef} style={style} className={className} onAnimationEnd={() => setJustToggled(false)}>
       <button
         type="button"
         ref={setActivatorNodeRef}
         className="icon-button todo-item__handle"
         aria-label={`Перетащить задачу «${todo.title}»`}
         title="Перетащить"
-        disabled={isEditing}
+        disabled={isEditing || isLeaving}
         {...attributes}
         {...listeners}
       >
-        <GripIcon />
+        <DotsSixVertical weight="bold" size={18} aria-hidden="true" />
       </button>
+
+      <span className="todo-item__number" aria-hidden="true">
+        {String(position).padStart(2, '0')}
+      </span>
 
       <label className="todo-item__check">
         <input
           type="checkbox"
           className="todo-item__checkbox"
           checked={todo.completed}
-          onChange={() => onToggle(todo.id)}
+          onChange={handleToggle}
+          disabled={isLeaving}
           aria-label={todo.completed ? `Вернуть в работу «${todo.title}»` : `Отметить выполненной «${todo.title}»`}
         />
-        <span className="todo-item__checkmark" aria-hidden="true">
-          <CheckIcon width={14} height={14} strokeWidth={3} />
+        <span className="todo-item__box" aria-hidden="true">
+          <Check weight="bold" size={13} />
         </span>
       </label>
 
@@ -111,7 +143,7 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
         />
       ) : (
         <span className="todo-item__title" onDoubleClick={startEditing}>
-          {todo.title}
+          <span className="todo-item__text">{todo.title}</span>
         </span>
       )}
 
@@ -122,19 +154,21 @@ export function TodoItem({ todo, onToggle, onEdit, onRemove }: TodoItemProps) {
             ref={editButtonRef}
             className="icon-button"
             onClick={startEditing}
+            disabled={isLeaving}
             aria-label={`Редактировать «${todo.title}»`}
             title="Редактировать"
           >
-            <PencilIcon />
+            <PencilSimple weight="bold" size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
             className="icon-button icon-button--danger"
-            onClick={() => onRemove(todo.id)}
+            onClick={handleRemove}
+            disabled={isLeaving}
             aria-label={`Удалить «${todo.title}»`}
             title="Удалить"
           >
-            <TrashIcon />
+            <Trash weight="bold" size={18} aria-hidden="true" />
           </button>
         </div>
       )}

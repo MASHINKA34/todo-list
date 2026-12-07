@@ -59,7 +59,35 @@ describe('todoReducer', () => {
     const snapshot = structuredClone(list)
     todoReducer(list, { type: 'toggled', id: 'a' })
     todoReducer(list, { type: 'reordered', activeId: 'a', overId: 'b' })
+    todoReducer(list, { type: 'restored', entries: [{ todo: todo('c'), index: 1 }] })
     expect(list).toEqual(snapshot)
+  })
+})
+
+describe('todoReducer: restored (undo)', () => {
+  const ids = (list: Todo[]) => list.map((t) => t.id)
+
+  it('puts removed tasks back at their old places, in any entry order', () => {
+    const left = [todo('a'), todo('c'), todo('e')]
+    const entries = [
+      { todo: todo('d', true), index: 3 },
+      { todo: todo('b', true), index: 1 },
+    ]
+    const next = todoReducer(left, { type: 'restored', entries })
+    expect(ids(next)).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(next[1].completed).toBe(true)
+  })
+
+  it('clamps an index that no longer fits the list', () => {
+    const list = [todo('a')]
+    expect(ids(todoReducer(list, { type: 'restored', entries: [{ todo: todo('z'), index: 10 }] }))).toEqual(['a', 'z'])
+    expect(ids(todoReducer(list, { type: 'restored', entries: [{ todo: todo('z'), index: -3 }] }))).toEqual(['z', 'a'])
+  })
+
+  it('skips tasks that are already in the list (for example, restored in another tab)', () => {
+    const list = [todo('a'), todo('b')]
+    expect(todoReducer(list, { type: 'restored', entries: [{ todo: todo('a'), index: 0 }] })).toBe(list)
+    expect(ids(todoReducer(list, { type: 'restored', entries: [] }))).toEqual(['a', 'b'])
   })
 })
 

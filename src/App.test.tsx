@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -141,6 +141,21 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Очистить выполненные' })).toBeDisabled()
   })
 
+  it('shows a task added under the "completed" filter by switching to all tasks', async () => {
+    const { user, addTask } = setup()
+    await addTask('Готовая')
+    await user.click(screen.getByRole('checkbox', { name: /«Готовая»/ }))
+    await user.click(screen.getByRole('button', { name: 'Выполненные' }))
+
+    await addTask('Новая')
+    expect(screen.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'true')
+    expect(titles()).toEqual(['Новая', 'Готовая'])
+
+    await user.click(screen.getByRole('button', { name: 'Активные' }))
+    await addTask('Ещё одна')
+    expect(screen.getByRole('button', { name: 'Активные' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('toggles the theme and remembers the choice', async () => {
     const { user } = setup()
     expect(document.documentElement.dataset.theme).toBe('light')
@@ -151,6 +166,19 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Включить светлую тему' })).toBeInTheDocument()
   })
 
+  it('numbers the rows and draws the progress bar with text', async () => {
+    const { user, addTask } = setup()
+    await addTask('Вторая')
+    await addTask('Первая')
+    expect(items().map((item) => item.querySelector('.todo-item__number')?.textContent)).toEqual(['01', '02'])
+
+    await user.click(screen.getByRole('checkbox', { name: /«Первая»/ }))
+    const progress = screen.getByRole('progressbar')
+    expect(progress).toHaveAttribute('aria-valuetext', 'Выполнено 1 из 2')
+    expect(progress.querySelector('.progress__fill')?.textContent).toBe('█'.repeat(10))
+    expect(progress).toHaveTextContent('50%')
+  })
+
   it('warns the user when saving fails', async () => {
     const { addTask } = setup()
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -158,5 +186,86 @@ describe('App', () => {
     })
     await addTask('Не влезет')
     expect(screen.getByRole('alert')).toHaveTextContent('Не удалось сохранить изменения')
+  })
+})
+
+// role="status" есть и у живого региона dnd-kit, поэтому плашку ищем по кнопке «Вернуть».
+const undoButton = () => screen.queryByRole('button', { name: 'Вернуть' })
+const savedTitles = () =>
+  (JSON.parse(localStorage.getItem(TODOS_STORAGE_KEY) ?? '{"todos":[]}') as { todos: { title: string }[] }).todos.map(
+    (t) => t.title,
+  )
+
+describe('App: undo', () => {
+  it('brings a deleted task back to its old place and saves it', async () => {
+    const { user, addTask } = setup()
+    await addTask('Третья')
+    await addTask('Вторая')
+    await addTask('Первая')
+
+    await user.click(screen.getByRole('button', { name: 'Удалить «Вторая»' }))
+    expect(titles()).toEqual(['Первая', 'Третья'])
+    expect(screen.getByText('Задача удалена')).toBeInTheDocument()
+
+    await user.click(undoButton()!)
+    expect(titles()).toEqual(['Первая', 'Вторая', 'Третья'])
+    expect(savedTitles()).toEqual(['Первая', 'Вторая', 'Третья'])
+    expect(undoButton()).not.toBeInTheDocument()
+  })
+
+  it('brings back every cleared task with its checkmark', async () => {
+    const { user, addTask } = setup()
+    for (const title of ['Г', 'В', 'Б', 'А']) await addTask(title)
+    await user.click(screen.getByRole('checkbox', { name: /«А»/ }))
+    await user.click(screen.getByRole('checkbox', { name: /«В»/ }))
+
+    await user.click(screen.getByRole('button', { name: 'Очистить выполненные' }))
+    expect(titles()).toEqual(['Б', 'Г'])
+    expect(screen.getByText('Удалено 2 задачи')).toBeInTheDocument()
+
+    await user.click(undoButton()!)
+    expect(titles()).toEqual(['А', 'Б', 'В', 'Г'])
+    expect(screen.getByRole('checkbox', { name: /«А»/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /«В»/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /«Б»/ })).not.toBeChecked()
+  })
+
+  it('restores with Ctrl+Z, but leaves Ctrl+Z to the text field while typing', async () => {
+    const { user, input, addTask } = setup()
+    await addTask('Одна')
+    await user.click(screen.getByRole('button', { name: 'Удалить «Одна»' }))
+    expect(screen.getByText('Задач пока нет')).toBeInTheDocument()
+
+    await user.click(input)
+    await user.keyboard('{Control>}z{/Control}')
+    expect(screen.getByText('Задач пока нет')).toBeInTheDocument()
+
+    act(() => input.blur())
+    await user.keyboard('{Control>}z{/Control}')
+    expect(titles()).toEqual(['Одна'])
+    expect(undoButton()).not.toBeInTheDocument()
+  })
+
+  it('keeps the task deleted when the notice is closed', async () => {
+    const { user, addTask } = setup()
+    await addTask('Удалить навсегда')
+    await user.click(screen.getByRole('button', { name: 'Удалить «Удалить навсегда»' }))
+    await user.click(screen.getByRole('button', { name: 'Закрыть уведомление' }))
+
+    expect(undoButton()).not.toBeInTheDocument()
+    expect(screen.getByText('Задач пока нет')).toBeInTheDocument()
+    expect(savedTitles()).toEqual([])
+  })
+
+  it('a new deletion replaces the notice: undo brings back only the last task', async () => {
+    const { user, addTask } = setup()
+    await addTask('A')
+    await addTask('B')
+    await user.click(screen.getByRole('button', { name: 'Удалить «A»' }))
+    await user.click(screen.getByRole('button', { name: 'Удалить «B»' }))
+
+    expect(screen.getAllByRole('button', { name: 'Вернуть' })).toHaveLength(1)
+    await user.click(undoButton()!)
+    expect(titles()).toEqual(['B'])
   })
 })

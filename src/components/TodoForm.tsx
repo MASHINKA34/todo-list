@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { MAX_TITLE_LENGTH } from '../features/todos/types'
-import { PlusIcon } from './Icons'
+import { ArrowElbowDownLeft } from '@phosphor-icons/react'
 
 interface TodoFormProps {
   /** Возвращает false, если задачу не приняли (пустой текст). */
@@ -35,26 +35,33 @@ export function TodoForm({ onAdd }: TodoFormProps) {
         Новая задача
       </label>
       <div className="todo-form__row">
-        <input
-          id={inputId}
-          className="todo-form__input"
-          type="text"
-          placeholder="Что нужно сделать?"
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={MAX_TITLE_LENGTH}
-          value={title}
-          onChange={(event) => {
-            setTitle(event.target.value)
-            if (error) setError(null)
-          }}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          autoFocus
-        />
+        <div className="todo-form__field">
+          <span className="todo-form__prompt" aria-hidden="true">
+            $
+          </span>
+          <input
+            id={inputId}
+            className="todo-form__input"
+            type="text"
+            placeholder="Что нужно сделать?"
+            autoComplete="off"
+            enterKeyHint="done"
+            maxLength={MAX_TITLE_LENGTH}
+            value={title}
+            onChange={(event) => {
+              setTitle(event.target.value)
+              if (error) setError(null)
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            autoFocus
+          />
+        </div>
         <button type="submit" className="button button--primary todo-form__submit" aria-label="Добавить задачу">
-          <PlusIcon />
-          <span aria-hidden="true">Добавить</span>
+          <span className="todo-form__submit-text" aria-hidden="true">
+            Добавить
+          </span>
+          <ArrowElbowDownLeft weight="bold" size={18} aria-hidden="true" />
         </button>
       </div>
       <div className="todo-form__hints">

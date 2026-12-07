@@ -2,13 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLocalStorage } from '../../lib/browserStorage'
 import { createLogger, serializeError } from '../../lib/logger'
 import { countActive, createId, normalizeTitle } from './todoModel'
-import { todoReducer, type TodoAction } from './todoReducer'
+import { todoReducer, type RemovedEntry, type TodoAction } from './todoReducer'
 import { TODOS_STORAGE_KEY, loadTodos, parseStoredTodos, saveTodos, serializeTodos } from './storage'
 import type { Todo } from './types'
 
 const log = createLogger('todos')
 
 export type StorageProblem = 'unavailable' | 'save-failed' | null
+
+export interface ToggleResult {
+  /** Новое состояние задачи. */
+  completed: boolean
+  /** Сколько активных задач осталось после переключения. */
+  remainingActive: number
+}
 
 interface InitialState {
   todos: Todo[]
@@ -158,14 +165,16 @@ export function useTodos() {
   )
 
   const toggleTodo = useCallback(
-    (id: string) => {
+    (id: string): ToggleResult | null => {
       const todo = todosRef.current.find((item) => item.id === id)
       if (!todo) {
         log.warn('toggle ignored: task not found', { id })
-        return
+        return null
       }
       apply({ type: 'toggled', id })
-      log.info('task toggled', { id, completed: !todo.completed })
+      const result: ToggleResult = { completed: !todo.completed, remainingActive: countActive(todosRef.current) }
+      log.info('task toggled', { id, completed: result.completed, remainingActive: result.remainingActive })
+      return result
     },
     [apply],
   )
@@ -193,28 +202,54 @@ export function useTodos() {
     [apply],
   )
 
+  /** Возвращает удалённую задачу с её местом, чтобы её можно было вернуть. */
   const removeTodo = useCallback(
-    (id: string) => {
-      const todo = todosRef.current.find((item) => item.id === id)
-      if (!todo) {
+    (id: string): RemovedEntry | null => {
+      const index = todosRef.current.findIndex((item) => item.id === id)
+      if (index === -1) {
         log.warn('remove ignored: task not found', { id })
-        return
+        return null
       }
+      const todo = todosRef.current[index]
       apply({ type: 'removed', id })
-      log.info('task removed', { id, wasCompleted: todo.completed, total: todosRef.current.length })
+      log.info('task removed', { id, index, wasCompleted: todo.completed, total: todosRef.current.length })
+      return { todo, index }
     },
     [apply],
   )
 
-  const clearCompleted = useCallback(() => {
-    const completed = todosRef.current.filter((todo) => todo.completed).length
-    if (completed === 0) {
+  const clearCompleted = useCallback((): RemovedEntry[] => {
+    const entries = todosRef.current.flatMap((todo, index) => (todo.completed ? [{ todo, index }] : []))
+    if (entries.length === 0) {
       log.debug('clear completed skipped: nothing to clear')
-      return
+      return []
     }
     apply({ type: 'clearedCompleted' })
-    log.info('completed tasks cleared', { removed: completed, left: todosRef.current.length })
+    log.info('completed tasks cleared', { removed: entries.length, left: todosRef.current.length })
+    return entries
   }, [apply])
+
+  const restoreTodos = useCallback(
+    (entries: RemovedEntry[]) => {
+      if (entries.length === 0) {
+        log.debug('restore skipped: nothing to restore')
+        return
+      }
+      const before = todosRef.current.length
+      apply({ type: 'restored', entries })
+      const restored = todosRef.current.length - before
+      log.info('tasks restored after undo', {
+        requested: entries.length,
+        restored,
+        ids: entries.map((entry) => entry.todo.id),
+        total: todosRef.current.length,
+      })
+      if (restored < entries.length) {
+        log.warn('some tasks were not restored: already in the list', { skipped: entries.length - restored })
+      }
+    },
+    [apply],
+  )
 
   const reorderTodos = useCallback(
     (activeId: string, overId: string) => {
@@ -235,5 +270,5 @@ export function useTodos() {
     [apply],
   )
 
-  return { todos, problem, addTodo, toggleTodo, editTodo, removeTodo, clearCompleted, reorderTodos }
+  return { todos, problem, addTodo, toggleTodo, editTodo, removeTodo, clearCompleted, restoreTodos, reorderTodos }
 }
