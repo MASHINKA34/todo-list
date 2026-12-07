@@ -100,7 +100,16 @@ export function TodoList({ todos, filter, totalCount, onToggle, onEdit, onRemove
     if (!removed || index === -1 || prefersReducedMotion()) return
     seqRef.current += 1
     const seq = seqRef.current
-    setExiting((current) => [...current, { seq, todo: rows[index].todo, index, filter }])
+    // Призрак задачи, которую вернули отменой, скрыт: на его месте настоящая строка. Убираем такие призраки,
+    // иначе после «удалить → Ctrl+Z → удалить» у задачи было бы два призрака и две строки сразу.
+    const present = new Set(todos.map((todo) => todo.id))
+    setExiting((current) => {
+      const alive = current.filter((row) => !present.has(row.todo.id))
+      if (alive.length !== current.length) {
+        log.debug('dropped ghosts of restored tasks', { id, dropped: current.length - alive.length })
+      }
+      return [...alive, { seq, todo: rows[index].todo, index, filter }]
+    })
     log.debug('row leave animation started', { id, index })
     const timer = window.setTimeout(() => {
       timersRef.current.delete(timer)

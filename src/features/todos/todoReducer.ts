@@ -68,17 +68,27 @@ function restoreEntries(todos: Todo[], entries: RemovedEntry[]): Todo[] {
   const existing = new Set(todos.map((todo) => todo.id))
   const toInsert = [...entries].filter((entry) => !existing.has(entry.todo.id)).sort((a, b) => a.index - b.index)
   if (toInsert.length === 0) return todos
+  const batch = new Map(toInsert.map((entry) => [entry.todo.id, entry]))
   const next = [...todos]
   for (const entry of toInsert) {
-    next.splice(insertionIndex(next, entry), 0, entry.todo)
+    next.splice(insertionIndex(next, entry, batch), 0, entry.todo)
   }
   return next
 }
 
-function insertionIndex(todos: Todo[], { index, prevId, nextId }: RemovedEntry): number {
-  const prev = prevId === null ? -1 : todos.findIndex((todo) => todo.id === prevId)
+function insertionIndex(todos: Todo[], entry: RemovedEntry, batch: Map<string, RemovedEntry>): number {
+  const position = (id: string | null) => (id === null ? -1 : todos.findIndex((todo) => todo.id === id))
+  const prev = position(entry.prevId)
   if (prev !== -1) return prev + 1
-  const next = nextId === null ? -1 : todos.findIndex((todo) => todo.id === nextId)
-  if (next !== -1) return next
-  return Math.min(Math.max(index, 0), todos.length)
+  // Нижний сосед мог быть удалён той же очисткой и ещё не вернуться. Тогда идём по цепочке
+  // нижних соседей внутри пачки до первой задачи, которая уже в списке: А -> Б -> В.
+  const visited = new Set<string>()
+  let nextId = entry.nextId
+  while (nextId !== null && !visited.has(nextId)) {
+    const at = position(nextId)
+    if (at !== -1) return at
+    visited.add(nextId)
+    nextId = batch.get(nextId)?.nextId ?? null
+  }
+  return Math.min(Math.max(entry.index, 0), todos.length)
 }

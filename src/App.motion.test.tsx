@@ -88,6 +88,24 @@ describe('App with animations on', () => {
     expect(titles()).toEqual(['Первая', 'Вторая'])
   })
 
+  it('delete, Ctrl+Z and delete again within the animation show at most one row of the task', async () => {
+    mockMatchMedia([])
+    await setup()
+    const rowsOf = (title: string) => screen.queryAllByText(title, { selector: '.todo-item__text' }).length
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить «Первая»' }))
+    fireEvent.keyDown(window, { code: 'KeyZ', key: 'z', ctrlKey: true })
+    expect(rowsOf('Первая')).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить «Первая»' }))
+    expect(rowsOf('Первая')).toBe(1)
+    expect(document.querySelectorAll('.todo-item--leaving')).toHaveLength(1)
+    expect(savedTitles()).toEqual(['Вторая'])
+
+    await waitFor(() => expect(rowsOf('Первая')).toBe(0), { timeout: LEAVE_ANIMATION_MS * 5 })
+    expect(titles()).toEqual(['Вторая'])
+  })
+
   it('animates two quick deletions in place and then shows the empty state', async () => {
     mockMatchMedia([])
     await setup()

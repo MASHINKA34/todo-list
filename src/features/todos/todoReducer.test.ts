@@ -103,6 +103,21 @@ describe('todoReducer: restored (undo)', () => {
     expect(ids(restore([todo('c'), todo('e')], entries))).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
+  it('after clearing several tasks in a row and adding a new one on top, puts the whole run back below it', () => {
+    const list = [todo('А', true), todo('Б', true), todo('В')]
+    const entries = [removedEntry(list, 0), removedEntry(list, 1)]
+    // После очистки остался [В], сверху добавили Г.
+    expect(ids(restore([todo('Г'), todo('В')], entries))).toEqual(['Г', 'А', 'Б', 'В'])
+  })
+
+  it('finds the lower anchor through a long run of cleared tasks in the middle of the list', () => {
+    const list = [todo('x'), todo('a', true), todo('b', true), todo('c', true), todo('y')]
+    const entries = [1, 2, 3].map((index) => removedEntry(list, index))
+    // Верхний сосед x ушёл в другой вкладке: цепочка a -> b -> c приводит к нижнему соседу y.
+    const current = [todo('n1'), todo('n2'), todo('n3'), todo('y')]
+    expect(ids(restore(current, entries))).toEqual(['n1', 'n2', 'n3', 'a', 'b', 'c', 'y'])
+  })
+
   it('skips tasks that are already in the list (for example, restored in another tab)', () => {
     const list = [todo('a'), todo('b')]
     expect(restore(list, [removedEntry(list, 0)])).toBe(list)

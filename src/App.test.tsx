@@ -266,6 +266,23 @@ describe('App: undo', () => {
     expect(savedTitles()).toEqual(['Г', 'А', 'Б', 'В'])
   })
 
+  it('after clearing several completed tasks and adding a new one, undo restores them below it, also after reload', async () => {
+    const { user, addTask, unmount } = setup()
+    for (const title of ['В', 'Б', 'А']) await addTask(title)
+    await user.click(screen.getByRole('checkbox', { name: /«А»/ }))
+    await user.click(screen.getByRole('checkbox', { name: /«Б»/ }))
+    await user.click(screen.getByRole('button', { name: 'Очистить выполненные' }))
+    await addTask('Г')
+    expect(titles()).toEqual(['Г', 'В'])
+
+    await user.click(undoButton()!)
+    expect(titles()).toEqual(['Г', 'А', 'Б', 'В'])
+
+    unmount()
+    render(<App />)
+    expect(titles()).toEqual(['Г', 'А', 'Б', 'В'])
+  })
+
   it('says "Удалена 1 задача" when one completed task is cleared', async () => {
     const { user, addTask } = setup()
     await addTask('Одна')

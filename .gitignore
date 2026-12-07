@@ -29,6 +29,10 @@ dist-ssr
 # Test coverage
 coverage
 
+# Playwright
+test-results/
+playwright-report/
+
 # Agent files (local only)
 _agent/
 .claude/

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 // Vercel и GitHub Actions сами кладут sha коммита в окружение сборки.
@@ -18,6 +18,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Браузерные тесты в e2e/ запускает Playwright (npm run test:e2e), не Vitest.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     restoreMocks: true,
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
