@@ -1,0 +1,558 @@
+.app {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 20px 32px;
+}
+
+/* ---------- Шапка ---------- */
+
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.app-header__title {
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.app-header__date {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.app-header__date::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- Карточка ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+
+/* ---------- Кнопки ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.button--primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.button--primary:hover {
+  background: var(--accent-hover);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--text-muted);
+  min-height: 36px;
+  padding: 0 10px;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.button--ghost:disabled {
+  opacity: 0.45;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.icon-button--danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Форма ---------- */
+
+.todo-form__row {
+  display: flex;
+  gap: 10px;
+}
+
+.todo-form__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 1rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.todo-form__input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.todo-form__input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.todo-form__input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.todo-form__submit {
+  min-height: 48px;
+}
+
+.todo-form__hints {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 0;
+}
+
+.todo-form__error,
+.todo-form__counter {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+
+.todo-form__error {
+  color: var(--danger);
+}
+
+.todo-form__counter {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Предупреждение о хранилище ---------- */
+
+.banner {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 0.9rem;
+}
+
+/* ---------- Прогресс ---------- */
+
+.progress {
+  margin-top: 18px;
+}
+
+.progress__label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress__track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+
+.progress__bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+/* ---------- Список ---------- */
+
+.todo-list {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 6px 6px 6px 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+/* Разделитель - отдельной линией, а не border: у скруглённой строки border загибается по углам. */
+.todo-item + .todo-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--border);
+}
+
+.todo-item:hover,
+.todo-item:focus-within {
+  background: var(--surface-hover);
+}
+
+.todo-item:hover::before,
+.todo-item:focus-within::before,
+.todo-item:hover + .todo-item::before,
+.todo-item:focus-within + .todo-item::before {
+  opacity: 0;
+}
+
+.todo-item--dragging {
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: var(--shadow-drag);
+}
+
+.todo-item--dragging::before,
+.todo-item--dragging + .todo-item::before {
+  opacity: 0;
+}
+
+.todo-item__handle {
+  width: 28px;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.55;
+}
+
+.todo-item__handle:active {
+  cursor: grabbing;
+}
+
+.todo-item:hover .todo-item__handle,
+.todo-item__handle:focus-visible {
+  opacity: 1;
+}
+
+.todo-item__handle:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+/* Чекбокс: настоящий input поверх кастомного кружка, чтобы работали клавиатура и скринридеры. */
+.todo-item__check {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.todo-item__checkbox {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.todo-item__checkmark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.todo-item__check:hover .todo-item__checkmark {
+  border-color: var(--accent);
+}
+
+.todo-item__checkbox:focus-visible + .todo-item__checkmark {
+  box-shadow: var(--focus);
+}
+
+.todo-item__checkbox:checked + .todo-item__checkmark {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.todo-item__checkbox:active + .todo-item__checkmark {
+  transform: scale(0.9);
+}
+
+.todo-item__title {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  overflow-wrap: anywhere;
+  cursor: text;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.todo-item--completed .todo-item__title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--border-strong);
+}
+
+.todo-item__edit {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--focus);
+  font-size: 1rem;
+}
+
+.todo-item__edit:focus {
+  outline: none;
+}
+
+.todo-item__actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.todo-item:hover .todo-item__actions,
+.todo-item:focus-within .todo-item__actions {
+  opacity: 1;
+}
+
+/* На тачскринах нет hover - кнопки видны всегда. */
+@media (hover: none) {
+  .todo-item__actions,
+  .todo-item__handle {
+    opacity: 1;
+  }
+}
+
+/* ---------- Пустое состояние ---------- */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 40px 16px 28px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-state svg {
+  margin-bottom: 8px;
+  opacity: 0.6;
+}
+
+.empty-state__title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.empty-state__hint {
+  font-size: 0.9rem;
+}
+
+/* ---------- Нижняя панель ---------- */
+
+.todo-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.todo-footer__counter {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.todo-footer__counter strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+}
+
+.segmented__button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.segmented__button:hover {
+  color: var(--text);
+}
+
+.segmented__button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 12%);
+}
+
+/* ---------- Подвал ---------- */
+
+.app-footer {
+  margin-top: 20px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.app-footer__hint {
+  margin-top: 2px;
+  opacity: 0.8;
+}
+
+/* ---------- Экран ошибки ---------- */
+
+.fatal-error {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.fatal-error h1 {
+  font-size: 1.4rem;
+}
+
+/* ---------- Телефоны ---------- */
+
+@media (max-width: 560px) {
+  .app {
+    padding: 24px 12px 24px;
+  }
+
+  .card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .todo-form__submit span {
+    display: none;
+  }
+
+  .todo-form__submit {
+    width: 48px;
+    padding: 0;
+  }
+
+  .todo-footer {
+    justify-content: center;
+  }
+
+  .todo-footer__counter {
+    width: 100%;
+    text-align: center;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .segmented__button {
+    flex: 1;
+  }
+
+  .app-footer__hint {
+    display: none;
+  }
+}

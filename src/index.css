@@ -1,0 +1,129 @@
+:root {
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --bg: #f3f4f8;
+  --bg-accent: radial-gradient(1200px 500px at 50% -200px, #e3e4ff 0%, transparent 70%);
+  --surface: #ffffff;
+  --surface-hover: #f6f7fb;
+  --text: #1b1d24;
+  --text-muted: #6a6f7d;
+  --border: #e3e5ec;
+  --border-strong: #cfd3de;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef0ff;
+  --accent-text: #ffffff;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  --success: #16a34a;
+  --warning-bg: #fff7e6;
+  --warning-text: #8a5300;
+  --warning-border: #f5d9a6;
+  --focus: 0 0 0 3px rgb(79 70 229 / 35%);
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 8%);
+  --shadow-drag: 0 12px 32px rgb(16 24 40 / 18%);
+
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  color-scheme: light;
+  font-family: var(--font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1015;
+  --bg-accent: radial-gradient(1200px 500px at 50% -200px, #23244a 0%, transparent 70%);
+  --surface: #171a21;
+  --surface-hover: #1e222b;
+  --text: #e7e9ef;
+  --text-muted: #969cab;
+  --border: #272b35;
+  --border-strong: #363b47;
+  --accent: #8b8ff8;
+  --accent-hover: #a3a6fa;
+  --accent-soft: #23254a;
+  --accent-text: #11131a;
+  --danger: #f87171;
+  --danger-soft: #3a1d20;
+  --success: #4ade80;
+  --warning-bg: #2d2412;
+  --warning-text: #f3c678;
+  --warning-border: #4d3d1c;
+  --focus: 0 0 0 3px rgb(139 143 248 / 45%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
+  --shadow-drag: 0 12px 32px rgb(0 0 0 / 55%);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-accent), var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
