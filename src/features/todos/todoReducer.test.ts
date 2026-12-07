@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pluralize } from '../../lib/plural'
 import { countActive, createId, filterTodos, normalizeTitle } from './todoModel'
-import { todoReducer } from './todoReducer'
+import { removedEntry, todoReducer, type RemovedEntry } from './todoReducer'
 import { MAX_TITLE_LENGTH, type Todo } from './types'
 
 const todo = (id: string, completed = false, title = `Задача ${id}`): Todo => ({ id, title, completed, createdAt: 1 })
@@ -59,35 +59,54 @@ describe('todoReducer', () => {
     const snapshot = structuredClone(list)
     todoReducer(list, { type: 'toggled', id: 'a' })
     todoReducer(list, { type: 'reordered', activeId: 'a', overId: 'b' })
-    todoReducer(list, { type: 'restored', entries: [{ todo: todo('c'), index: 1 }] })
+    todoReducer(list, { type: 'restored', entries: [{ todo: todo('c'), index: 1, prevId: 'a', nextId: 'b' }] })
     expect(list).toEqual(snapshot)
   })
 })
 
 describe('todoReducer: restored (undo)', () => {
   const ids = (list: Todo[]) => list.map((t) => t.id)
+  const restore = (list: Todo[], entries: RemovedEntry[]) => todoReducer(list, { type: 'restored', entries })
 
-  it('puts removed tasks back at their old places, in any entry order', () => {
-    const left = [todo('a'), todo('c'), todo('e')]
-    const entries = [
-      { todo: todo('d', true), index: 3 },
-      { todo: todo('b', true), index: 1 },
-    ]
-    const next = todoReducer(left, { type: 'restored', entries })
-    expect(ids(next)).toEqual(['a', 'b', 'c', 'd', 'e'])
-    expect(next[1].completed).toBe(true)
+  it('remembers the neighbours of a removed task', () => {
+    const list = [todo('a'), todo('b'), todo('c')]
+    expect(removedEntry(list, 1)).toEqual({ todo: list[1], index: 1, prevId: 'a', nextId: 'c' })
+    expect(removedEntry(list, 0)).toMatchObject({ prevId: null, nextId: 'b' })
+    expect(removedEntry(list, 2)).toMatchObject({ prevId: 'b', nextId: null })
   })
 
-  it('clamps an index that no longer fits the list', () => {
-    const list = [todo('a')]
-    expect(ids(todoReducer(list, { type: 'restored', entries: [{ todo: todo('z'), index: 10 }] }))).toEqual(['a', 'z'])
-    expect(ids(todoReducer(list, { type: 'restored', entries: [{ todo: todo('z'), index: -3 }] }))).toEqual(['z', 'a'])
+  it('puts a task back after its old upper neighbour even if a new task was added on top', () => {
+    const list = [todo('А'), todo('Б'), todo('В')]
+    const entry = removedEntry(list, 1)
+    const afterRemoveAndAdd = [todo('Г'), todo('А'), todo('В')]
+    expect(ids(restore(afterRemoveAndAdd, [entry]))).toEqual(['Г', 'А', 'Б', 'В'])
+  })
+
+  it('prefers the upper neighbour when the neighbours were moved apart', () => {
+    const list = [todo('a'), todo('b'), todo('c')]
+    // После удаления b задачу c перетащили наверх: b встаёт под своим верхним соседом a.
+    expect(ids(restore([todo('c'), todo('a')], [removedEntry(list, 1)]))).toEqual(['c', 'a', 'b'])
+  })
+
+  it('falls back to the lower neighbour, then to the old index', () => {
+    const list = [todo('a'), todo('b'), todo('c')]
+    // Первая задача: соседа сверху нет - ставим перед нижним.
+    expect(ids(restore([todo('new'), todo('b'), todo('c')], [removedEntry(list, 0)]))).toEqual(['new', 'a', 'b', 'c'])
+    // Оба соседа тоже удалены - старый индекс, обрезанный по длине списка.
+    expect(ids(restore([todo('x')], [removedEntry(list, 1)]))).toEqual(['x', 'b'])
+    expect(ids(restore([], [{ todo: todo('z'), index: -3, prevId: null, nextId: null }]))).toEqual(['z'])
+  })
+
+  it('restores several cleared tasks in their original order, also when they were next to each other', () => {
+    const list = [todo('a', true), todo('b', true), todo('c'), todo('d', true), todo('e')]
+    const entries = [3, 0, 1].map((index) => removedEntry(list, index))
+    expect(ids(restore([todo('c'), todo('e')], entries))).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
   it('skips tasks that are already in the list (for example, restored in another tab)', () => {
     const list = [todo('a'), todo('b')]
-    expect(todoReducer(list, { type: 'restored', entries: [{ todo: todo('a'), index: 0 }] })).toBe(list)
-    expect(ids(todoReducer(list, { type: 'restored', entries: [] }))).toEqual(['a', 'b'])
+    expect(restore(list, [removedEntry(list, 0)])).toBe(list)
+    expect(restore(list, [])).toBe(list)
   })
 })
 

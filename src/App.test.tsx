@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { THEME_STORAGE_KEY } from './features/theme/useTheme'
 import { TODOS_STORAGE_KEY, serializeTodos } from './features/todos/storage'
+import type { Todo } from './features/todos/types'
 
 function setup() {
   const user = userEvent.setup()
@@ -70,6 +71,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Удалить «Первая»' }))
     expect(titles()).toEqual(['Вторая'])
+    expect(screen.getByText(/осталась/i)).toHaveTextContent('Осталась 1 задача')
   })
 
   it('keeps tasks after a page reload', async () => {
@@ -118,6 +120,33 @@ describe('App', () => {
     await user.clear(screen.getByRole('textbox', { name: /Изменить задачу/ }))
     await user.keyboard('{Enter}')
     expect(titles()).toEqual(['Новый текст'])
+  })
+
+  it('does not overwrite a rename from another tab when the open editor was left unchanged', async () => {
+    const { user, addTask } = setup()
+    await addTask('Купить чай')
+    await user.dblClick(screen.getByText('Купить чай'))
+    const editor = screen.getByRole('textbox', { name: /Изменить задачу/ })
+
+    changeInAnotherTab((todos) => todos.map((todo) => ({ ...todo, title: 'Купить кофе' })))
+    act(() => editor.blur())
+
+    expect(titles()).toEqual(['Купить кофе'])
+    expect(savedTitles()).toEqual(['Купить кофе'])
+  })
+
+  it('still saves the edit when the text in the editor was changed', async () => {
+    const { user, addTask } = setup()
+    await addTask('Купить чай')
+    await user.dblClick(screen.getByText('Купить чай'))
+    const editor = screen.getByRole('textbox', { name: /Изменить задачу/ })
+    await user.type(editor, ' зелёный')
+
+    changeInAnotherTab((todos) => todos.map((todo) => ({ ...todo, title: 'Купить кофе' })))
+    act(() => editor.blur())
+
+    expect(titles()).toEqual(['Купить чай зелёный'])
+    expect(savedTitles()).toEqual(['Купить чай зелёный'])
   })
 
   it('filters tasks and clears completed ones', async () => {
@@ -189,6 +218,18 @@ describe('App', () => {
   })
 })
 
+/** Изменение списка в другой вкладке: запись в localStorage и событие storage, как в браузере. */
+function changeInAnotherTab(change: (todos: Todo[]) => Todo[]) {
+  const stored = JSON.parse(localStorage.getItem(TODOS_STORAGE_KEY) ?? '{"todos":[]}') as { todos: Todo[] }
+  const value = serializeTodos(change(stored.todos))
+  localStorage.setItem(TODOS_STORAGE_KEY, value)
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: TODOS_STORAGE_KEY, newValue: value, storageArea: localStorage }),
+    )
+  })
+}
+
 // role="status" есть и у живого региона dnd-kit, поэтому плашку ищем по кнопке «Вернуть».
 const undoButton = () => screen.queryByRole('button', { name: 'Вернуть' })
 const savedTitles = () =>
@@ -211,6 +252,26 @@ describe('App: undo', () => {
     expect(titles()).toEqual(['Первая', 'Вторая', 'Третья'])
     expect(savedTitles()).toEqual(['Первая', 'Вторая', 'Третья'])
     expect(undoButton()).not.toBeInTheDocument()
+  })
+
+  it('brings a task back between its old neighbours even after a new task was added on top', async () => {
+    const { user, addTask } = setup()
+    for (const title of ['В', 'Б', 'А']) await addTask(title)
+    await user.click(screen.getByRole('button', { name: 'Удалить «Б»' }))
+    await addTask('Г')
+    expect(titles()).toEqual(['Г', 'А', 'В'])
+
+    await user.click(undoButton()!)
+    expect(titles()).toEqual(['Г', 'А', 'Б', 'В'])
+    expect(savedTitles()).toEqual(['Г', 'А', 'Б', 'В'])
+  })
+
+  it('says "Удалена 1 задача" when one completed task is cleared', async () => {
+    const { user, addTask } = setup()
+    await addTask('Одна')
+    await user.click(screen.getByRole('checkbox', { name: /«Одна»/ }))
+    await user.click(screen.getByRole('button', { name: 'Очистить выполненные' }))
+    expect(screen.getByText('Удалена 1 задача')).toBeInTheDocument()
   })
 
   it('brings back every cleared task with its checkmark', async () => {

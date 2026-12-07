@@ -83,12 +83,15 @@ export default function App() {
   const handleRemove = (id: string) => {
     const entry = removeTodo(id)
     if (entry) offerUndo('Задача удалена', [entry])
+    return entry !== null
   }
 
   const handleClearCompleted = () => {
     const entries = clearCompleted()
     if (entries.length > 0) {
-      offerUndo(`Удалено ${entries.length} ${pluralize(entries.length, ['задача', 'задачи', 'задач'])}`, entries)
+      const count = entries.length
+      const verb = pluralize(count, ['Удалена', 'Удалено', 'Удалено'])
+      offerUndo(`${verb} ${count} ${pluralize(count, ['задача', 'задачи', 'задач'])}`, entries)
     }
   }
 

@@ -55,6 +55,26 @@ describe('UndoToast', () => {
     expect(onDismiss).toHaveBeenCalledWith('timeout')
   })
 
+  it('keeps the pause while the keyboard focus stays inside after the mouse leaves', () => {
+    const { onDismiss, toast } = renderToast()
+    fireEvent.mouseEnter(toast)
+    act(() => screen.getByRole('button', { name: 'Вернуть' }).focus())
+    fireEvent.mouseLeave(toast)
+    expect(toast).toHaveClass('toast--paused')
+    advance(UNDO_DURATION_MS * 3)
+    expect(onDismiss).not.toHaveBeenCalled()
+
+    // И наоборот: фокус ушёл, а мышь ещё над плашкой - тоже пауза.
+    fireEvent.mouseEnter(toast)
+    act(() => screen.getByRole('textbox', { name: 'Поле' }).focus())
+    advance(UNDO_DURATION_MS * 3)
+    expect(onDismiss).not.toHaveBeenCalled()
+
+    fireEvent.mouseLeave(toast)
+    advance(UNDO_DURATION_MS)
+    expect(onDismiss).toHaveBeenCalledWith('timeout')
+  })
+
   it('undoes on the button, on Ctrl+Z and on Cmd+Z, but not on Ctrl+Shift+Z or inside a text field', () => {
     const { onUndo } = renderToast()
     fireEvent.click(screen.getByRole('button', { name: 'Вернуть' }))

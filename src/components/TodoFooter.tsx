@@ -21,7 +21,8 @@ export function TodoFooter({ activeCount, completedCount, filter, onFilterChange
   return (
     <div className="todo-footer">
       <p className="todo-footer__counter" aria-live="polite">
-        Осталось <strong>{activeCount}</strong> {pluralize(activeCount, ['задача', 'задачи', 'задач'])}
+        {pluralize(activeCount, ['Осталась', 'Осталось', 'Осталось'])} <strong>{activeCount}</strong>{' '}
+        {pluralize(activeCount, ['задача', 'задачи', 'задач'])}
       </p>
 
       <div className="tabs" role="group" aria-label="Показать задачи">

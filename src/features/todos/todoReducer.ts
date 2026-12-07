@@ -3,7 +3,21 @@ import type { Todo } from './types'
 /** Удалённая задача и её место в списке - чтобы «Вернуть» поставило её туда же. */
 export interface RemovedEntry {
   todo: Todo
+  /** Индекс в момент удаления - запасной вариант, если обоих соседей уже нет. */
   index: number
+  /** Соседи сверху и снизу в момент удаления. Список мог измениться, а соседи - нет. */
+  prevId: string | null
+  nextId: string | null
+}
+
+/** Запись для «Вернуть»: задача, её индекс и соседи в списке до удаления. */
+export function removedEntry(todos: Todo[], index: number): RemovedEntry {
+  return {
+    todo: todos[index],
+    index,
+    prevId: todos[index - 1]?.id ?? null,
+    nextId: todos[index + 1]?.id ?? null,
+  }
 }
 
 export type TodoAction =
@@ -45,14 +59,26 @@ function moveById(todos: Todo[], activeId: string, overId: string): Todo[] {
   return next
 }
 
-/** Вставляет задачи на прежние места по возрастанию индекса: так восстанавливается исходный порядок. */
+/**
+ * Возвращает задачи к прежним соседям: после верхнего соседа, иначе перед нижним, иначе по старому индексу.
+ * Так порядок верный, даже если после удаления сверху добавили новую задачу.
+ * Записи идут по возрастанию индекса: при очистке нескольких подряд верхний сосед успевает вернуться первым.
+ */
 function restoreEntries(todos: Todo[], entries: RemovedEntry[]): Todo[] {
   const existing = new Set(todos.map((todo) => todo.id))
   const toInsert = [...entries].filter((entry) => !existing.has(entry.todo.id)).sort((a, b) => a.index - b.index)
   if (toInsert.length === 0) return todos
   const next = [...todos]
-  for (const { todo, index } of toInsert) {
-    next.splice(Math.min(Math.max(index, 0), next.length), 0, todo)
+  for (const entry of toInsert) {
+    next.splice(insertionIndex(next, entry), 0, entry.todo)
   }
   return next
+}
+
+function insertionIndex(todos: Todo[], { index, prevId, nextId }: RemovedEntry): number {
+  const prev = prevId === null ? -1 : todos.findIndex((todo) => todo.id === prevId)
+  if (prev !== -1) return prev + 1
+  const next = nextId === null ? -1 : todos.findIndex((todo) => todo.id === nextId)
+  if (next !== -1) return next
+  return Math.min(Math.max(index, 0), todos.length)
 }

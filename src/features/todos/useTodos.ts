@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLocalStorage } from '../../lib/browserStorage'
 import { createLogger, serializeError } from '../../lib/logger'
 import { countActive, createId, normalizeTitle } from './todoModel'
-import { todoReducer, type RemovedEntry, type TodoAction } from './todoReducer'
+import { removedEntry, todoReducer, type RemovedEntry, type TodoAction } from './todoReducer'
 import { TODOS_STORAGE_KEY, loadTodos, parseStoredTodos, saveTodos, serializeTodos } from './storage'
 import type { Todo } from './types'
 
@@ -210,16 +210,24 @@ export function useTodos() {
         log.warn('remove ignored: task not found', { id })
         return null
       }
-      const todo = todosRef.current[index]
+      const entry = removedEntry(todosRef.current, index)
       apply({ type: 'removed', id })
-      log.info('task removed', { id, index, wasCompleted: todo.completed, total: todosRef.current.length })
-      return { todo, index }
+      log.info('task removed', {
+        id,
+        index,
+        prevId: entry.prevId,
+        nextId: entry.nextId,
+        wasCompleted: entry.todo.completed,
+        total: todosRef.current.length,
+      })
+      return entry
     },
     [apply],
   )
 
   const clearCompleted = useCallback((): RemovedEntry[] => {
-    const entries = todosRef.current.flatMap((todo, index) => (todo.completed ? [{ todo, index }] : []))
+    const list = todosRef.current
+    const entries = list.flatMap((todo, index) => (todo.completed ? [removedEntry(list, index)] : []))
     if (entries.length === 0) {
       log.debug('clear completed skipped: nothing to clear')
       return []

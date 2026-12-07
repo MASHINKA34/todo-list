@@ -693,7 +693,6 @@
   grid-auto-flow: column;
   align-items: baseline;
   align-content: center;
-  column-gap: 4px;
   min-height: 34px;
   padding: 0 6px;
   border: 0;
@@ -736,6 +735,7 @@
 }
 
 .tabs__count {
+  margin-left: 0.5ch;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 }
@@ -767,6 +767,10 @@
   .todo-footer__clear {
     justify-self: center;
     margin-left: 0;
+  }
+
+  .tabs__button {
+    padding: 0 3px;
   }
 }
 

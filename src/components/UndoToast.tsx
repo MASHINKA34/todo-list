@@ -21,7 +21,10 @@ function isTextField(target: EventTarget | null): boolean {
  * так её успевают прочитать и нажать (WCAG 2.2.1).
  */
 export function UndoToast({ message, onUndo, onDismiss, durationMs = UNDO_DURATION_MS }: UndoToastProps) {
-  const [paused, setPaused] = useState(false)
+  // Мышь и фокус учитываются отдельно: увели мышь, а фокус остался на кнопке - таймер всё ещё стоит.
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const paused = hovered || focused
   const remainingRef = useRef(durationMs)
   const callbacksRef = useRef({ onUndo, onDismiss })
 
@@ -52,7 +55,7 @@ export function UndoToast({ message, onUndo, onDismiss, durationMs = UNDO_DURATI
   }, [])
 
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false)
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
   }
 
   return (
@@ -61,9 +64,9 @@ export function UndoToast({ message, onUndo, onDismiss, durationMs = UNDO_DURATI
       role="status"
       aria-live="polite"
       style={{ '--toast-duration': `${durationMs}ms` } as CSSProperties}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
       onBlur={onBlur}
     >
       <span className="toast__prompt" aria-hidden="true">

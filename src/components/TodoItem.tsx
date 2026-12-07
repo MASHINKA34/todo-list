@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Check, DotsSixVertical, PencilSimple, Trash } from '@phosphor-icons/react'
-import { prefersReducedMotion } from '../lib/motion'
+import { createLogger } from '../lib/logger'
 import { MAX_TITLE_LENGTH, type Todo } from '../features/todos/types'
+
+const log = createLogger('todo-item')
 
 interface TodoItemProps {
   todo: Todo
@@ -12,24 +14,28 @@ interface TodoItemProps {
   onToggle: (id: string) => void
   onEdit: (id: string, title: string) => boolean
   onRemove: (id: string) => void
+  /** Задача уже удалена из данных, строка только доигрывает анимацию исчезновения. */
+  leaving?: boolean
 }
 
 /** Длительность анимации исчезновения, мс. Совпадает с item-out в App.css. */
 export const LEAVE_ANIMATION_MS = 180
 
-export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoItemProps) {
+export function TodoItem({ todo, position, onToggle, onEdit, onRemove, leaving = false }: TodoItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(todo.title)
-  const [isLeaving, setIsLeaving] = useState(false)
   const [justToggled, setJustToggled] = useState(false)
   // Enter и Escape закрывают редактор сами; blur после этого не должен сохранять второй раз.
   const finishedRef = useRef(false)
+  // Текст на момент открытия редактора. Если его не меняли, сохранять нечего: иначе можно затереть
+  // переименование, которое за это время пришло из другой вкладки.
+  const initialTitleRef = useRef(todo.title)
   const restoreFocusRef = useRef(false)
   const editButtonRef = useRef<HTMLButtonElement>(null)
 
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: todo.id,
-    disabled: isEditing || isLeaving,
+    disabled: isEditing || leaving,
   })
 
   useEffect(() => {
@@ -40,8 +46,9 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
   }, [isEditing])
 
   const startEditing = () => {
-    if (isLeaving) return
+    if (leaving) return
     finishedRef.current = false
+    initialTitleRef.current = todo.title
     setDraft(todo.title)
     setIsEditing(true)
   }
@@ -49,7 +56,14 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
   const finishEditing = (save: boolean, restoreFocus: boolean) => {
     if (finishedRef.current) return
     finishedRef.current = true
-    if (save) onEdit(todo.id, draft)
+    if (save && draft !== initialTitleRef.current) {
+      onEdit(todo.id, draft)
+    } else if (save) {
+      log.debug('editor closed without changes, nothing to save', {
+        id: todo.id,
+        changedElsewhere: todo.title !== initialTitleRef.current,
+      })
+    }
     restoreFocusRef.current = restoreFocus
     setIsEditing(false)
   }
@@ -69,17 +83,6 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
     onToggle(todo.id)
   }
 
-  // Сначала проигрываем анимацию исчезновения, потом удаляем. Повторный клик во время анимации игнорируется.
-  const handleRemove = () => {
-    if (isLeaving) return
-    if (prefersReducedMotion()) {
-      onRemove(todo.id)
-      return
-    }
-    setIsLeaving(true)
-    window.setTimeout(() => onRemove(todo.id), LEAVE_ANIMATION_MS)
-  }
-
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -90,7 +93,7 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
     todo.completed ? 'todo-item--completed' : '',
     isEditing ? 'todo-item--editing' : '',
     isDragging ? 'todo-item--dragging' : '',
-    isLeaving ? 'todo-item--leaving' : '',
+    leaving ? 'todo-item--leaving' : '',
     justToggled ? 'todo-item--pop' : '',
   ]
     .filter(Boolean)
@@ -104,7 +107,7 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
         className="icon-button todo-item__handle"
         aria-label={`Перетащить задачу «${todo.title}»`}
         title="Перетащить"
-        disabled={isEditing || isLeaving}
+        disabled={isEditing || leaving}
         {...attributes}
         {...listeners}
       >
@@ -121,7 +124,7 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
           className="todo-item__checkbox"
           checked={todo.completed}
           onChange={handleToggle}
-          disabled={isLeaving}
+          disabled={leaving}
           aria-label={todo.completed ? `Вернуть в работу «${todo.title}»` : `Отметить выполненной «${todo.title}»`}
         />
         <span className="todo-item__box" aria-hidden="true">
@@ -154,7 +157,7 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
             ref={editButtonRef}
             className="icon-button"
             onClick={startEditing}
-            disabled={isLeaving}
+            disabled={leaving}
             aria-label={`Редактировать «${todo.title}»`}
             title="Редактировать"
           >
@@ -163,8 +166,8 @@ export function TodoItem({ todo, position, onToggle, onEdit, onRemove }: TodoIte
           <button
             type="button"
             className="icon-button icon-button--danger"
-            onClick={handleRemove}
-            disabled={isLeaving}
+            onClick={() => onRemove(todo.id)}
+            disabled={leaving}
             aria-label={`Удалить «${todo.title}»`}
             title="Удалить"
           >

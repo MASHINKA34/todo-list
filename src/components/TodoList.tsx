@@ -13,8 +13,13 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { TerminalWindow } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
 import type { Filter, Todo } from '../features/todos/types'
-import { TodoItem } from './TodoItem'
+import { createLogger } from '../lib/logger'
+import { prefersReducedMotion } from '../lib/motion'
+import { LEAVE_ANIMATION_MS, TodoItem } from './TodoItem'
+
+const log = createLogger('todo-list')
 
 interface TodoListProps {
   todos: Todo[]
@@ -22,8 +27,38 @@ interface TodoListProps {
   totalCount: number
   onToggle: (id: string) => void
   onEdit: (id: string, title: string) => boolean
-  onRemove: (id: string) => void
+  /** Удаляет задачу из данных и сохраняет сразу. false - задачи уже нет. */
+  onRemove: (id: string) => boolean
   onReorder: (activeId: string, overId: string) => void
+}
+
+/** Строка уже удалённой задачи, которая ещё доигрывает анимацию исчезновения. */
+interface ExitingRow {
+  /** Порядковый номер призрака: по нему таймер находит свою строку. */
+  seq: number
+  todo: Todo
+  /** Место строки в отрисованном списке (вместе с другими исчезающими) в момент удаления. */
+  index: number
+  /** Под каким фильтром удалили: после смены фильтра призрак не показываем. */
+  filter: Filter
+}
+
+interface Row {
+  todo: Todo
+  leaving: boolean
+}
+
+/** Видимые задачи плюс исчезающие строки на своих местах. */
+function buildRows(todos: Todo[], exiting: ExitingRow[], filter: Filter): Row[] {
+  const rows: Row[] = todos.map((todo) => ({ todo, leaving: false }))
+  const present = new Set(todos.map((todo) => todo.id))
+  const ghosts = exiting
+    .filter((row) => row.filter === filter && !present.has(row.todo.id))
+    .sort((a, b) => a.index - b.index)
+  for (const ghost of ghosts) {
+    rows.splice(Math.min(ghost.index, rows.length), 0, { todo: ghost.todo, leaving: true })
+  }
+  return rows
 }
 
 // Задачу можно двигать только по вертикали и только в пределах списка: за край её не утащить.
@@ -46,8 +81,42 @@ export function TodoList({ todos, filter, totalCount, onToggle, onEdit, onRemove
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
+  const [exiting, setExiting] = useState<ExitingRow[]>([])
+  const timersRef = useRef(new Set<number>())
+  const seqRef = useRef(0)
 
-  if (todos.length === 0) {
+  useEffect(() => {
+    const timers = timersRef.current
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
+
+  const rows = buildRows(todos, exiting, filter)
+
+  // Удаление попадает в данные и в localStorage сразу. Строка ещё 180 мс видна как «призрак» с анимацией,
+  // поэтому обновление страницы в эти миллисекунды задачу уже не вернёт.
+  const handleRemove = (id: string) => {
+    const index = rows.findIndex((row) => row.todo.id === id && !row.leaving)
+    const removed = onRemove(id)
+    if (!removed || index === -1 || prefersReducedMotion()) return
+    seqRef.current += 1
+    const seq = seqRef.current
+    setExiting((current) => [...current, { seq, todo: rows[index].todo, index, filter }])
+    log.debug('row leave animation started', { id, index })
+    const timer = window.setTimeout(() => {
+      timersRef.current.delete(timer)
+      setExiting((current) => {
+        const gone = current.find((row) => row.seq === seq)
+        if (!gone) return current
+        // Призраки ниже исчезнувшего поднимаются на одну позицию.
+        return current
+          .filter((row) => row.seq !== seq)
+          .map((row) => (row.index > gone.index ? { ...row, index: row.index - 1 } : row))
+      })
+    }, LEAVE_ANIMATION_MS)
+    timersRef.current.add(timer)
+  }
+
+  if (rows.length === 0) {
     const text = EMPTY_TEXT[totalCount === 0 ? 'all' : filter]
     return (
       <div className="empty-state">
@@ -90,16 +159,17 @@ export function TodoList({ todos, filter, totalCount, onToggle, onEdit, onRemove
       onDragEnd={handleDragEnd}
       accessibility={{ announcements, screenReaderInstructions }}
     >
-      <SortableContext items={todos.map((todo) => todo.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={rows.map((row) => row.todo.id)} strategy={verticalListSortingStrategy}>
         <ul className="todo-list" aria-label="Задачи">
-          {todos.map((todo, index) => (
+          {rows.map(({ todo, leaving }, index) => (
             <TodoItem
               key={todo.id}
               todo={todo}
               position={index + 1}
+              leaving={leaving}
               onToggle={onToggle}
               onEdit={onEdit}
-              onRemove={onRemove}
+              onRemove={handleRemove}
             />
           ))}
         </ul>
