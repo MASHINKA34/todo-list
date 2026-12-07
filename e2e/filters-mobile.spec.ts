@@ -51,3 +51,18 @@ test('на 320 px фильтры целиком внутри карточки и
     expect.soft(sizes.scrollWidth, message).toBeLessThanOrEqual(sizes.clientWidth)
   })
 })
+
+test('скринридер слышит названия фильтров без декоративных скобок', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByPlaceholder('Что нужно сделать?')
+  await input.fill('Купить молоко')
+  await input.press('Enter')
+
+  // Скобки вокруг выбранного фильтра рисует CSS (::before/::after). В имя кнопки они попадать не должны.
+  const buttons = page.getByRole('group', { name: 'Показать задачи' }).getByRole('button')
+  await expect(buttons).toHaveCount(3)
+  const names = ['Все', 'Активные', 'Выполненные']
+  for (const [index, name] of names.entries()) {
+    await expect.soft(buttons.nth(index)).toHaveAccessibleName(name, { ignoreCase: true })
+  }
+})
